@@ -1,0 +1,40 @@
+{
+ "sr": 22050,
+ "notes": [
+  {
+   "start": 0.0,
+   "end": 0.595,
+   "pitch": 60.0,
+   "center": 60.37507964104367,
+   "drift": null
+  },
+  {
+   "start": 0.6,
+   "end": 1.0,
+   "pitch": 60.0,
+   "center": 63.67507964104367,
+   "drift": null
+  },
+  {
+   "start": 1.0,
+   "end": 2.0,
+   "pitch": 64.0,
+   "center": 67.27507964104367,
+   "drift": null
+  },
+  {
+   "start": 2.0,
+   "end": 3.0,
+   "pitch": 67.0,
+   "center": 67.47507964104366,
+   "drift": null
+  },
+  {
+   "start": 3.0,
+   "end": 4.0,
+   "pitch": 69.0,
+   "center": 64.27507964104367,
+   "drift": null
+  }
+ ]
+}
