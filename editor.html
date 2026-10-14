@@ -1,0 +1,97 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>ourtune editor</title>
+<style>
+body{font:13px system-ui;margin:0;background:#15151c;color:#ddd}
+#bar{padding:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#20202b}
+#bar label{display:flex;gap:4px;align-items:center}
+input[type=number]{width:60px}
+button{padding:4px 10px}
+#wrap{overflow:auto;height:520px}
+#st{padding:6px 8px;color:#9c9}
+</style>
+<div id="bar">
+ <b id="name"></b>
+ <button id="bo">Play before</button><button id="ba">Play after</button><button id="bs">Stop</button>
+ <button id="bsave">Save notes JSON</button><button id="brender">Render</button>
+ <label>speed ms<input id="speed" type="number" value="0"></label>
+ <label>vibrato<input id="vibrato" type="number" step="0.1" value="0"></label>
+ <label>flex c<input id="flex" type="number" value="0"></label>
+ <label>formant st<input id="formant" type="number" value="0"></label>
+ <label>throat %<input id="throat" type="number" value="0"></label>
+ <label>note gain dB<input id="gain" type="number" step="1" value="0" disabled></label>
+</div>
+<div id="st">loading...</div>
+<div id="wrap"><canvas id="cv"></canvas></div>
+<audio id="au"></audio>
+<script>
+const PPS=200, PX=44, SEMI=16, EDGE=6;
+let S=null, sel=-1, drag=null, lo=0, hi=0;
+const cv=document.getElementById('cv'), g=cv.getContext('2d'), $=id=>document.getElementById(id);
+const ts=n=>n.tstart??n.start, te=n=>n.tend??n.end;
+const X=t=>PX+t*PPS, Y=p=>(hi+1-p)*SEMI;
+const status=m=>$('st').textContent=m;
+async function post(u,b){return (await fetch(u,{method:'POST',body:JSON.stringify(b)})).json()}
+const params=()=>Object.fromEntries(['speed','vibrato','flex','formant','throat'].map(k=>[k,+$(k).value]));
+async function init(){
+  S=await (await fetch('/api/state')).json(); window.S=S;
+  $('name').textContent=S.name;
+  const ps=S.notes.map(n=>n.pitch).concat(S.f0.filter(v=>v!=null));
+  lo=Math.floor(Math.min(...ps))-3; hi=Math.ceil(Math.max(...ps))+3;
+  cv.width=X(S.dur+0.5); cv.height=(hi-lo+2)*SEMI;
+  draw(); status(S.notes.length+' notes. drag body = pitch/time, drag edge = resize, click = select (gain).');
+}
+function draw(){
+  g.clearRect(0,0,cv.width,cv.height); g.font='10px system-ui';
+  for(let p=lo;p<=hi;p++){
+    g.fillStyle=[1,3,6,8,10].includes(p%12)?'#1b1b24':'#191920'; g.fillRect(PX,Y(p),cv.width,SEMI);
+    g.fillStyle='#555'; if(p%12==0)g.fillText('C'+(Math.floor(p/12)-1),4,Y(p)+SEMI-4);
+    g.strokeStyle='#262633'; g.beginPath(); g.moveTo(PX,Y(p)); g.lineTo(cv.width,Y(p)); g.stroke();
+  }
+  for(let t=0;t<S.dur;t+=0.5){g.strokeStyle='#2b2b3a';g.beginPath();g.moveTo(X(t),0);g.lineTo(X(t),cv.height);g.stroke();g.fillStyle='#555';g.fillText(t.toFixed(1)+'s',X(t)+2,10)}
+  g.strokeStyle='#6ab'; g.lineWidth=1.2; g.beginPath(); let pen=false;
+  S.f0.forEach((m,i)=>{ if(m==null){pen=false;return} const x=X(i*S.fp/1000), y=Y(m)+SEMI/2; pen?g.lineTo(x,y):g.moveTo(x,y); pen=true });
+  g.stroke();
+  S.notes.forEach((n,i)=>{
+    if(n.tstart!=null||n.tend!=null){g.strokeStyle='#666';g.setLineDash([3,3]);g.strokeRect(X(n.start),Y(n.center??n.pitch)+2,X(n.end)-X(n.start),SEMI-4);g.setLineDash([])}
+    const a=Math.max(.35,Math.min(1,Math.pow(10,(n.gain_db||0)/20)*.8));
+    g.fillStyle=i==sel?`rgba(255,190,60,${a})`:`rgba(230,100,160,${a})`;
+    g.fillRect(X(ts(n)),Y(n.pitch)+1,X(te(n))-X(ts(n)),SEMI-2);
+    g.fillStyle='#fff'; g.fillText(n.pitch.toFixed(0)+(n.gain_db?` ${n.gain_db>0?'+':''}${n.gain_db}dB`:''),X(ts(n))+3,Y(n.pitch)+SEMI-4);
+  });
+}
+function hit(mx,my){
+  for(let i=S.notes.length-1;i>=0;i--){const n=S.notes[i];
+    if(my>=Y(n.pitch)&&my<=Y(n.pitch)+SEMI&&mx>=X(ts(n))-2&&mx<=X(te(n))+2)
+      return {i,mode:mx<=X(ts(n))+EDGE?'L':mx>=X(te(n))-EDGE?'R':'M'}}
+  return null;
+}
+const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+cv.onmousedown=e=>{
+  const [mx,my]=pos(e), h=hit(mx,my);
+  sel=h?h.i:-1; $('gain').disabled=!h; if(h)$('gain').value=S.notes[h.i].gain_db||0;
+  if(h){const n=S.notes[h.i]; drag={...h,mx,my,p0:n.pitch,s0:ts(n),e0:te(n)}}
+  draw();
+};
+addEventListener('mousemove',e=>{
+  const [mx,my]=pos(e);
+  if(!drag){const h=hit(mx,my);cv.style.cursor=!h?'default':h.mode=='M'?'move':'ew-resize';return}
+  const n=S.notes[drag.i], dt=Math.round((mx-drag.mx)/PPS*200)/200;
+  if(drag.mode=='M'){
+    n.pitch=Math.round(drag.p0-(my-drag.my)/SEMI);
+    n.tstart=Math.max(0,drag.s0+dt); n.tend=drag.e0+(n.tstart-drag.s0);
+  } else if(drag.mode=='L') n.tstart=Math.min(drag.s0+dt,te(n)-.05);
+  else n.tend=Math.max(drag.e0+dt,ts(n)+.05);
+  if(n.tstart!=null&&Math.abs(n.tstart-n.start)<1e-6&&Math.abs((n.tend??n.end)-n.end)<1e-6){delete n.tstart;delete n.tend}
+  draw();
+});
+addEventListener('mouseup',()=>{ if(drag){status('edited note '+drag.i+' (pitch '+S.notes[drag.i].pitch+')')} drag=null });
+$('gain').oninput=()=>{ if(sel>=0){S.notes[sel].gain_db=+$('gain').value; draw()} };
+const play=u=>{const a=$('au');a.src=u+'?'+Date.now();a.play()};
+$('bo').onclick=()=>play('/audio/original.wav');
+$('ba').onclick=()=>play('/audio/after.wav');
+$('bs').onclick=()=>$('au').pause();
+$('bsave').onclick=async()=>{const r=await post('/api/save',{notes:S.notes});status('saved '+r.saved)};
+$('brender').onclick=async()=>{status('rendering...');const r=await post('/api/render',{notes:S.notes,params:params()});status('rendered '+r.rendered+' ('+r.seconds.toFixed(2)+' s) - press Play after')};
+init();
+</script>

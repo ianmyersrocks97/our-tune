@@ -1,0 +1,60 @@
+{
+ "sr": 22050,
+ "poly": true,
+ "notes": [
+  {
+   "start": 0.046439909297052155,
+   "end": 1.0448979591836736,
+   "pitch": 60,
+   "src_pitch": 60,
+   "center": 60.01,
+   "drift": null,
+   "gain_db": 0.0
+  },
+  {
+   "start": 0.046439909297052155,
+   "end": 1.0216780045351475,
+   "pitch": 64,
+   "src_pitch": 64,
+   "center": 64.01,
+   "drift": null,
+   "gain_db": 0.0
+  },
+  {
+   "start": 0.046439909297052155,
+   "end": 1.0216780045351475,
+   "pitch": 67,
+   "src_pitch": 67,
+   "center": 67.01,
+   "drift": null,
+   "gain_db": 0.0
+  },
+  {
+   "start": 0.9752380952380952,
+   "end": 1.9736961451247166,
+   "pitch": 65,
+   "src_pitch": 65,
+   "center": 65.01,
+   "drift": null,
+   "gain_db": 0.0
+  },
+  {
+   "start": 0.9984580498866213,
+   "end": 1.9736961451247166,
+   "pitch": 69,
+   "src_pitch": 69,
+   "center": 69.01,
+   "drift": null,
+   "gain_db": 0.0
+  },
+  {
+   "start": 1.0216780045351475,
+   "end": 1.9736961451247166,
+   "pitch": 72,
+   "src_pitch": 72,
+   "center": 72.01,
+   "drift": null,
+   "gain_db": 0.0
+  }
+ ]
+}

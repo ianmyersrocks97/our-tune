@@ -29,22 +29,22 @@ Ours: **have** / **partial** / **not yet**. Feasibility: E easy, M medium, H har
 | Hard tune (0 ms) vs natural | yes (0-400) | via editing | yes | speed knob | yes | have (`--speed`) | E |
 | Retune speed | yes | n/a (per-note macros) | yes | yes | yes | have | E |
 | Humanize (slower on sustained) | yes | n/a | no | no | no | have (basic) | E |
-| Flex-Tune (dead-zone around target) | yes | n/a | n/a | no | no | not yet | E |
+| Flex-Tune (dead-zone around target) | yes | n/a | n/a | no | no | have (`--flex CENTS`, soft edge) | E |
 | MIDI target notes | yes | yes | yes | yes | yes | have (file) / not yet (live MIDI in) | E/M |
 | Formant preserve | yes | yes | yes | yes | yes | have (WORLD envelope kept) | E |
 | Formant shift | yes (+-12) | yes | yes | no | yes | have (`--formant shift N`) | E |
-| Throat modeling | yes | no | no | no | no | not yet | H |
+| Throat modeling | yes | no | no | no | no | partial (`--throat %` = uniform vocal-tract-length warp; no true tract model) | H |
 | Vibrato amount control | yes (DVA) | yes | yes | no | yes | have (scale 0..1 per note/global) | E |
 | Vibrato rate/shape editing | Graph mode | yes | yes | no | yes | not yet | M |
-| Note-blob editing: pitch center | Graph | yes | yes | no | yes | partial (JSON edit; no GUI) | M |
+| Note-blob editing: pitch center | Graph | yes | yes | no | yes | have (browser piano roll `ourtune.py edit`, JSON) | M |
 | Pitch drift per note | no | yes | yes | no | yes | partial (JSON `drift` 0..1) | M |
-| Timing edit (move/stretch notes) | no | yes | yes | no | yes | not yet | M |
-| Amplitude per note | no | yes | yes | no | no | not yet | E |
+| Timing edit (move/stretch notes) | no | yes | yes | no | yes | have (`tstart`/`tend` in note JSON, WORLD time remap; editor drag) | M |
+| Amplitude per note | no | yes | yes | no | no | have (`gain_db` in note JSON) | E |
 | Separation / sibilance handling | basic | yes | yes | basic | yes | not yet (WORLD aperiodicity only) | M |
-| Polyphonic (DNA) | no | yes | no | no | no | not yet | H (research) |
+| Polyphonic (DNA) | no | yes | no | no | no | partial (CQT detect + harmonic-mask pitch move; clean chords only) | H (research) |
 | Real-time / low latency | yes (<1 ms mode) | no | no | yes (~3 ms) | no | not yet (offline) | M (needs native DSP) |
 | Plugin format (VST3/AU/ARA) | yes | yes | yes | yes | yes | not yet | M |
-| Harmony / doubling | Harmony Player | no | yes | no | no | not yet | M |
+| Harmony / doubling | Harmony Player | no | yes | no | no | have (`--harmony 3 5 -3`, diatonic, detune/timing humanize, stems) | M |
 | Timing/pitch alignment to guide | no | partial | yes | no | yes | not yet | M |
 
 ## Open-source building blocks used / candidates
@@ -59,3 +59,8 @@ Ours: **have** / **partial** / **not yet**. Feasibility: E easy, M medium, H har
 | Candidates not used yet: CREPE (MIT), pesto, Rubber Band (GPL-2+/commercial), signalsmith-stretch (MIT), JUCE (GPL-3/commercial), nih-plug (ISC, VST3 needs GPL-3 binding), Praat/Parselmouth (GPL-3), Chowdsp libs (BSD-3) | | |
 
 Licence note: everything shipped today is permissive. Moving to JUCE or nih-plug's VST3 export brings GPL-3 into any distributed plugin unless a commercial licence is bought.
+
+## Extension notes (14 Oct)
+- basic-pitch (Apache-2.0) NOT installed: `pip install` would downgrade numpy 2.4 -> 1.26 and pull TensorFlow 2.15 into the working interpreter. Polyphonic detection is our own CQT fallback (harmonic-sum salience with fundamental requirement + partial cancellation). Swap basic-pitch in later via a separate venv if needed.
+- Polyphonic pitch move = comb-mask the note's harmonics (STFT 4096), pitch-shift that part (phase vocoder), add back to the residual. Verified on synthetic chords only. Real instruments: overlapping partials of neighbour notes move/vanish with it, attack transients stay behind, notes below ~150 Hz blur.
+- Timing edits are absolute-position anchors; a shared boundary between adjacent notes follows whichever note carries the explicit edit.
