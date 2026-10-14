@@ -1,0 +1,8 @@
+[workspace]
+members = ["dsp", "vst", "obs"]
+resolver = "2"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
