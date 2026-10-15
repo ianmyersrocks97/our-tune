@@ -13,7 +13,9 @@
 //! Latency L = 2 * Pmax (+guard), Pmax = 1/fmin (100 Hz normal -> ~21 ms, 65 Hz low voice -> ~31 ms).
 
 pub const FMIN: f32 = 100.0; // normal range floor: latency 2/FMIN
-pub const FMIN_LOW: f32 = 65.0; // "low voice" range floor: latency 2/FMIN_LOW
+pub const FMIN_LOW: f32 = 55.0; // "low voice" range floor: latency 2/FMIN_LOW (was 65; 2026-10-14 vlog review: 3-14% of Ian's voiced frames sit under 75 Hz)
+/// YIN energy gate (RMS of the 16 kHz copy). Was 0.004 (-48 dBFS): 22% of Ian's in-word 10 ms frames were below that.
+pub const GATE_RMS: f32 = 0.0015;
 pub const FMAX: f32 = 900.0;
 pub const SCALE_NAMES: [&str; 9] = [
     "Chromatic", "Major", "Minor", "Harmonic minor", "Major pentatonic", "Minor pentatonic", "Blues", "Dorian",
@@ -209,10 +211,14 @@ impl Tuner {
             return 0.0;
         }
         let i = (idx & RM) as usize;
-        let wet = self.acc[i] / self.wsum[i].max(0.25);
+        let ws = self.wsum[i];
+        let dry = self.inp[i];
+        // where no/too few grains cover this sample (period jumps, tracker restarts) fall back to the delayed dry
+        // signal instead of fading to silence (a dropout)
+        let cov = (ws / 0.25).min(1.0);
+        let wet = dry + (self.acc[i] / ws.max(0.25) - dry) * cov;
         self.acc[i] = 0.0;
         self.wsum[i] = 0.0;
-        let dry = self.inp[i];
         if p.bypass {
             dry
         } else {
@@ -238,7 +244,7 @@ impl Tuner {
                 let v = g(j);
                 energy += v * v;
             }
-            if (energy / need as f32).sqrt() > 0.004 {
+            if (energy / need as f32).sqrt() > GATE_RMS {
                 let d = &mut self.diff;
                 d[0] = 0.0;
                 for tau in 1..=taumax {

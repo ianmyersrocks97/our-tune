@@ -20,13 +20,13 @@ OBS 32 cannot host VST3 (its built-in "VST 2.x Plug-in" filter, `obs-vst.dll`, i
 | Flex-Tune range (cents) | Only notes within this many cents of a scale note are corrected; pitch further away (slides, scoops, deliberate bends) is left alone (soft knee, 20 cents). 150 = off (always correct). |
 | Formant / throat shift (st) | Moves the vocal-tract character without changing the sung pitch. Best within about +-6; larger values work but get thinner/rougher. |
 | Mix | 0 = dry, 100% = fully tuned. Dry is delay-matched. |
-| Low voice range | Tracks down to 65 Hz instead of 100 Hz (bass voices, deep speech). Costs about +10 ms latency (the host is told). |
+| Low voice range | Tracks down to 55 Hz instead of 100 Hz (bass voices, deep speech). Costs about +16 ms latency (the host is told). |
 | Bypass | Passes the delayed dry signal, so toggling never shifts timing. |
 
 ## Latency
 Reported to the host (VST3/CLAP `set_latency_samples`). Fixed = 2 x longest period + 24 samples:
 - Normal range (>= 100 Hz): **984 samples = 20.5 ms at 48 kHz**.
-- Low voice range (>= 65 Hz): **1500 samples = 31.3 ms at 48 kHz**.
+- Low voice range (>= 55 Hz): **1769 samples = 36.9 ms at 48 kHz**.
 
 In OBS the filter delays the mic by that much; use *Advanced Audio Properties -> Sync Offset* on the mic to line it up with video.
 

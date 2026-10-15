@@ -188,7 +188,7 @@ unsafe extern "C" fn properties(_: *mut c_void) -> *mut obs_properties_t {
     obs_properties_add_float_slider(p, c!("flex"), c!("Flex-Tune range, cents (150 = off)"), 10.0, 150.0, 1.0);
     obs_properties_add_float_slider(p, c!("formant"), c!("Formant / throat shift, semitones"), -12.0, 12.0, 0.1);
     obs_properties_add_float_slider(p, c!("mix"), c!("Mix % (100 = fully tuned)"), 0.0, 100.0, 1.0);
-    obs_properties_add_bool(p, c!("low"), c!("Low voice range (down to 65 Hz, +10 ms latency)"));
+    obs_properties_add_bool(p, c!("low"), c!("Low voice range (down to 55 Hz, +16 ms latency)"));
     obs_properties_add_bool(p, c!("bypass"), c!("Bypass (keeps the delay)"));
     p
 }
